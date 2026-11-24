@@ -25,6 +25,7 @@ pub enum ToClient {
   Library(am::Message),
   #[serde(rename = "li")]
   LibraryId(LibraryId),
+  NotAuthorized,
 }
 
 impl ToServer {

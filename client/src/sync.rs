@@ -117,6 +117,7 @@ async fn shared_worker_thread(
   mut rx_c: Receiver<ConnStatus>,
   mut tx_up: Sender<ToServer>,
 ) {
+  // TODO should all this state be part of ServerSync?
   let mut sync_state = automerge::sync::State::new();
   let mut connected = false;
   let mut broadcaster = BrowserPort::<ToTabs>::broadcast("shared_worker");
@@ -159,10 +160,12 @@ async fn shared_worker_thread(
                         debug!( ?sync_state, ?our_heads, "no reply");
                     }
                 }
-
                 LibraryId(_id) => {// TODO
                     warn!("for now we only support one Library per user");
                 }
+              NotAuthorized => {
+                broadcaster.send(&ToTabs::NotAuthorized);
+              }
             }
         },
 

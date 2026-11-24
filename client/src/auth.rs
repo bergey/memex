@@ -8,6 +8,24 @@ use indexed_db_futures::prelude::*;
 use indexed_db_futures::transaction::TransactionMode;
 use wasm_bindgen::prelude::*;
 
+pub async fn signup(mut tx: BrowserPort<ToWorker>) {
+  if let Some(resp) = signup_passkey().await.log_error()
+    && let Some(resp) = serde_wasm_bindgen::from_value::<AuthResponse>(resp).log_error()
+  {
+    save_user_id(resp.user_id);
+    debug!("saved user id, trying to connect WS");
+    tx.send(&ToWorker::Authenticate(resp.auth_token))
+  }
+}
+
+pub async fn login(mut tx: BrowserPort<ToWorker>) {
+  if let Some(user_id) = load_user_id()
+    && let Some(resp) = login_passkey(user_id.to_string()).await.log_error()
+    && let Some(token) = serde_wasm_bindgen::from_value::<AuthToken>(resp).log_error() {
+      tx.send(&ToWorker::Authenticate(token));
+    }
+}
+
 pub async fn load_auth_token() -> Option<AuthToken> {
   let db = open_database().await.log_error()?;
   let tx = db
@@ -34,16 +52,6 @@ pub async fn save_auth_token(auth_token: AuthToken) -> Option<()> {
   Some(())
 }
 
-pub async fn signup_and_store(mut tx: BrowserPort<ToWorker>) {
-  if let Some(resp) = signup().await.log_error()
-    && let Some(resp) = serde_wasm_bindgen::from_value::<AuthResponse>(resp).log_error()
-  {
-    save_user_id(resp.user_id);
-    debug!("saved user id, trying to connect WS");
-    tx.send(&ToWorker::Authenticate(resp.auth_token))
-  }
-}
-
 pub fn load_user_id() -> Option<UserId> {
   let storage = local_storage()?;
   let s = storage.get_item("user_id").log_error().flatten()?;
@@ -58,14 +66,14 @@ pub fn save_user_id(user_id: UserId) {
   }
 }
 
-// where should User ID / name come from?
-#[allow(dead_code)]
-pub fn request_auth_token() -> Result<AuthToken> {
-  panic!("not implemented");
+#[wasm_bindgen(module = "/src/auth.js")]
+extern "C" {
+  #[wasm_bindgen(catch)]
+  pub async fn signup_passkey() -> std::result::Result<JsValue, JsValue>;
 }
 
 #[wasm_bindgen(module = "/src/auth.js")]
 extern "C" {
   #[wasm_bindgen(catch)]
-  pub async fn signup() -> std::result::Result<JsValue, JsValue>;
+  pub async fn login_passkey(user_id: String) -> std::result::Result<JsValue, JsValue>;
 }

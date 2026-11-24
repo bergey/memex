@@ -1,3 +1,5 @@
+pub use memex_shared::errors::LogResult;
+
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};

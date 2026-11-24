@@ -72,7 +72,10 @@ async fn sync_crdt_ws(pools: Pools, mut socket: WebSocket) {
                             break;
                         }
                         Ok(Reply::None) => { info!("received WS message, no reply") }
-                        Ok(Reply::NotAuthorized) => { break; }
+                    Ok(Reply::NotAuthorized) => {
+                      try_send(&mut socket, ToClient::NotAuthorized, "auth").await.log_error();
+                      break;
+                    }
                         Ok(Reply::Library(id, reply)) => {
                             if try_send_library(&mut socket, reply, id, &mut client_state, "reply").await.is_err() {
                                 break;

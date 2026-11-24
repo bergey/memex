@@ -17,7 +17,7 @@ pub fn Account() -> impl IntoView {
       .on(event::click, {
         let tx = super::use_worker_channel();
         move |_| {
-          spawn_local(auth::signup_and_store(tx.clone()));
+          spawn_local(auth::signup(tx.clone()));
         }
       })
       .into_any()
