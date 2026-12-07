@@ -1,4 +1,4 @@
-use super::Record;
+use super::{Record, use_library, use_worker_channel};
 use crate::prelude::*;
 use crate::sync::ToWorker;
 use memex_shared::library::{
@@ -10,6 +10,39 @@ use memex_shared::library::{
 use leptos::html::*;
 use leptos::prelude::*;
 use leptos::tachys::html::event;
+use leptos_router::hooks::use_params_map;
+
+#[component]
+pub fn Details() -> impl IntoView {
+  let params = use_params_map();
+  let o_id = move || {
+    let o_s = params.read().get("record_id");
+    let r_id = o_s.as_ref().map(|s| RecordId::from_str_r(s));
+    debug!(?o_s, ?r_id,);
+    r_id.map(|r| r.ok()).flatten()
+  };
+
+  let navigate = leptos_router::hooks::use_navigate();
+  let tx = use_worker_channel();
+  let library = use_library();
+  let o_record = move || {
+    o_id()
+      .map(|record_id| {
+        library
+          .records
+          .with(|rs| rs.iter().find(|&r| r.id == record_id).cloned())
+      })
+      .flatten()
+  };
+
+  move || match o_record() {
+    None => {
+      navigate("/", Default::default());
+      None
+    }
+    Some(record) => Some(details(tx.clone(), RwSignal::new(Some(record.clone())))),
+  }
+}
 
 pub fn details(tx: BrowserPort<ToWorker>, selected: RwSignal<Option<Record>>) -> impl IntoView {
   // update CRDT only on blur.  Accept lost edits if remote change comes through before blur
@@ -74,13 +107,24 @@ pub fn details(tx: BrowserPort<ToWorker>, selected: RwSignal<Option<Record>>) ->
                         let mut tx = tx.clone();
                         let r_id = selected.id.clone();
                         let t_id = tag.id.clone();
-                        move |_| tx.send(&ToWorker::Library(Action::SetTag(r_id.clone(), t_id.clone(), tag.name.get())))
+                        move |_| {
+                          tx.send(&ToWorker::Library(Action::SetTag(
+                            r_id.clone(),
+                            t_id.clone(),
+                            tag.name.get(),
+                          )))
+                        }
                       }),
                     button().child("-").on(event::click, {
                       let mut tx = tx.clone();
                       let r_id = selected.id.clone();
                       let t_id = tag.id.clone();
-                      move |_| tx.send(&ToWorker::Library(Action::DeleteTag(r_id.clone(), t_id.clone())))
+                      move |_| {
+                        tx.send(&ToWorker::Library(Action::DeleteTag(
+                          r_id.clone(),
+                          t_id.clone(),
+                        )))
+                      }
                     }),
                   ))
                 }

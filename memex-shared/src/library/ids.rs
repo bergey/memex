@@ -113,3 +113,20 @@ impl AuthToken {
     AuthToken(uuid.as_u128())
   }
 }
+
+impl RecordId {
+  pub fn to_string(&self) -> String {
+    URL_SAFE_NO_PAD.encode(self.0.to_bytes())
+  }
+
+  pub fn from_str_r(s: &str) -> anyhow::Result<Self> {
+    let mut bytes = vec![0; s.len()]; // could be shorter
+    URL_SAFE_NO_PAD.decode_slice(s, &mut bytes)?;
+    let obj_id = ObjId::try_from(bytes.as_ref())?;
+    Ok(RecordId(obj_id))
+  }
+
+  pub fn from_str(s: &str) -> Option<Self> {
+    Self::from_str_r(s).ok()
+  }
+}

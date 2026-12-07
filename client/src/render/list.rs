@@ -46,6 +46,7 @@ pub fn list_section(library: super::ReactiveLibrary, tx: BrowserPort<ToWorker>) 
             .on(event::click, {
               let record = record.clone();
               move |_| {
+                debug!(record_id=record.id.to_string());
                 library.selected.set(Some(record.clone()));
               }
             })

@@ -20,9 +20,13 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
   view! {
     <Router>
       <Routes fallback=|| "Not found" >
-      <Route path=path!("/") view=move || {
-        library_page(reactive.clone(), tx.clone())
+      <Route path=path!("/") view={
+        let tx = tx.clone();
+        move || {
+          library_page(reactive.clone(), tx.clone())
+        }
       } />
+      <Route path=path!("/d/:record_id") view=details::Details />
       <Route path=path!("/account") view=account::Account />
       </Routes>
     </Router>
@@ -76,12 +80,10 @@ struct Tag {
   name: RwSignal<String>,
 }
 
-#[allow(dead_code)]
-fn use_library() -> Option<ReactiveLibrary> {
-  use_context()
+fn use_library() -> ReactiveLibrary {
+  use_context().expect("use_library")
 }
 
-#[allow(dead_code)]
 fn use_worker_channel() -> BrowserPort<ToWorker> {
   use_context().expect("use_worker_channel")
 }
