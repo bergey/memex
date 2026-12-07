@@ -57,52 +57,52 @@ async fn sync_crdt_ws(pools: Pools, mut socket: WebSocket) {
 
   loop {
     tokio::select! {
-        o_msg = socket.recv() => {
-            match o_msg {
-                None => break, // client closed TODO metrics
-                Some(Err(e)) => {
-                    warn!("in recv: {e}");
-                    break;
+      o_msg = socket.recv() => {
+        match o_msg {
+          None => break, // client closed TODO metrics
+          Some(Err(e)) => {
+            warn!("in recv: {e}");
+            break;
+          }
+          Some(Ok(ws_msg)) => {
+            let start = Instant::now();
+            match apply_ws_message_reply(&pools, &mut client_state, ws_msg).await {
+              Err(e) => {
+                warn!("{e}");
+                break;
+              }
+              Ok(Reply::None) => { info!("received WS message, no reply") }
+              Ok(Reply::NotAuthorized) => {
+                try_send(&mut socket, ToClient::NotAuthorized, "auth").await.log_error();
+                break;
+              }
+              Ok(Reply::Library(id, reply)) => {
+                if try_send_library(&mut socket, reply, id, &mut client_state, "reply").await.is_err() {
+                  break;
                 }
-                Some(Ok(ws_msg)) => {
-                  let start = Instant::now();
-                  match apply_ws_message_reply(&pools, &mut client_state, ws_msg).await {
-                        Err(e) => {
-                            warn!("{e}");
-                            break;
-                        }
-                        Ok(Reply::None) => { info!("received WS message, no reply") }
-                    Ok(Reply::NotAuthorized) => {
-                      try_send(&mut socket, ToClient::NotAuthorized, "auth").await.log_error();
-                      break;
-                    }
-                        Ok(Reply::Library(id, reply)) => {
-                            if try_send_library(&mut socket, reply, id, &mut client_state, "reply").await.is_err() {
-                                break;
-                            }
-                            info!("sending WS reply");
-                        }
-                    }
-                    hist_time_since(&*metrics::WS_MESSAGE_LATENCY, start);
-                },
+                info!("sending WS reply");
+              }
             }
-        },
+            hist_time_since(&*metrics::WS_MESSAGE_LATENCY, start);
+          },
+        }
+      },
 
-        Ok(doc) = other_clients.recv() => {
-            let mut doc = doc.clone();
-            let heads = doc.replicated.get_heads();
-            match doc.replicated.sync().generate_sync_message(&mut client_state.get_am(doc.id)) {
-                None => debug!( sync_state = ?client_state, our_heads = ?heads, "not forwarding"),
-                Some(notice) =>
-                {
-                    if try_send_library(&mut socket, ToClient::Library(notice), doc.id, &mut client_state, "broadcast").await.is_err() {
-                        break;
-                    }
-                    info!("forwarding remote edit");
-                }
+      Ok(doc) = other_clients.recv() => {
+        let mut doc = doc.clone();
+        let heads = doc.replicated.get_heads();
+        match doc.replicated.sync().generate_sync_message(&mut client_state.get_am(doc.id)) {
+          None => debug!( sync_state = ?client_state, our_heads = ?heads, "not forwarding"),
+          Some(notice) =>
+          {
+            if try_send_library(&mut socket, ToClient::Library(notice), doc.id, &mut client_state, "broadcast").await.is_err() {
+              break;
             }
-        },
-        else => break
+            info!("forwarding remote edit");
+          }
+        }
+      },
+      else => break
     }
   }
   metrics::WS_DISCONNECT.inc();

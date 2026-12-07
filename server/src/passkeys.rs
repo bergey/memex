@@ -25,7 +25,10 @@ lazy_static! {
 /// new User, no prior credentials
 pub async fn signup_start(State(pools): Pools) -> HttpResult<Json<CreationChallengeResponse>> {
   let mut transaction = pools.postgres.begin().await?;
-  let user_id = create_user(&mut transaction).await?;
+  // TODO support multiple users, libraries
+  // let user_id = create_user(&mut transaction).await?;
+  // This User exists in the DB and owns Library 0
+  let user_id = UserId::from_uuid(&uuid::Uuid::nil());
   let (to_client, server_secret) =
     WEBAUTHN.start_passkey_registration(user_id.to_uuid(), "TODO", "TODO", None)?;
   database::save_passkey_registration(&mut transaction, server_secret, user_id).await?;

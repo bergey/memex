@@ -1,6 +1,6 @@
 use super::{ConnStatus, WebsocketBackoff};
 use crate::prelude::*;
-use memex_shared::message::ToClient;
+use memex_shared::{AuthToken, LibraryId, message::ToClient};
 
 use wasm_bindgen::{JsCast, closure::Closure};
 use web_sys::{MessageEvent, SharedWorkerGlobalScope, WebSocket};
@@ -15,7 +15,7 @@ impl super::ServerSync {
       Some(auth_token) => {
         while let WebsocketBackoff::Backoff(exponent) = self.ws {
           match WebSocket::new(&self.url) {
-            Ok(ws) => {
+            Ok(mut ws) => {
               info!(url = self.url, "connected WS");
               ws.set_binary_type(web_sys::BinaryType::Arraybuffer);
               let cb = onmessage_callback(self.tx.clone());
@@ -24,16 +24,9 @@ impl super::ServerSync {
               while ws.ready_state() == 0 {
                 sleep(30).await;
               }
-              match ws.send_with_u8_array(&memex_shared::ToServer::Authorize(auth_token).encode()) {
-                Err(e) => {
-                  debug!(?e, "WS error for Authorize");
-                  self.disconnected();
-                }
-                Ok(_) => {
-                  self.ws = WebsocketBackoff::Connected(ws.clone());
-                  self.tx_c.send(ConnStatus::Connected);
-                }
-              }
+              // TODO unique library ID for each new browser / session
+              self.finish_connect(&mut ws, auth_token, LibraryId(0));
+              debug!(ws_state = ws.ready_state());
             }
             Err(err) => {
               warn!(?err, "could not open websocket");
@@ -47,6 +40,20 @@ impl super::ServerSync {
         }
       }
     }
+  }
+  fn finish_connect(&mut self, ws: &mut WebSocket, auth_token: AuthToken, library_id: LibraryId) {
+    if let Err(e) = ws.send_with_u8_array(&memex_shared::ToServer::Authorize(auth_token).encode()) {
+      error!(?e);
+      self.disconnected();
+      return;
+    }
+    if let Err(e) = ws.send_with_u8_array(&memex_shared::ToServer::LibraryId(library_id).encode()) {
+      error!(?e);
+      self.disconnected();
+      return;
+    }
+    self.ws = WebsocketBackoff::Connected(ws.clone());
+    self.tx_c.send(ConnStatus::Connected);
   }
 }
 

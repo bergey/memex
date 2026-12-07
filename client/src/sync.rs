@@ -172,11 +172,8 @@ async fn shared_worker_thread(
         r_c = rx_c.recv() => {
             use ConnStatus::*;
             match r_c.context("r_c").unwrap() {
-                Connected => {
-                    connected = true;
-                    tx_up.send(ToServer::LibraryId(library.id));
-                },
-                Disconnected => connected = false,
+              Connected => connected = true,
+              Disconnected => connected = false,
             }
         }
 
