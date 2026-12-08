@@ -11,10 +11,6 @@ use leptos::tachys::html::event;
 
 pub fn list_section(library: super::ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
   let mut library_add_button = tx.clone();
-  let selected_id = {
-    let selected = library.selected.clone();
-    move || selected.get().map(|r| r.id)
-  };
   let filtered = Memo::new(move |old| {
     let search = library.search.get();
     if search.is_empty() {
@@ -44,8 +40,8 @@ pub fn list_section(library: super::ReactiveLibrary, tx: BrowserPort<ToWorker>) 
           tr()
             .class(("selected", {
               let id = Some(record.id.clone());
-              let selected_id = selected_id.clone();
-              move || id == selected_id()
+              let selected_id = super::use_record_id();
+              move || id == selected_id
             }))
             .on(event::click, {
               // TODO <a> links accessible, but whole row should be click target
