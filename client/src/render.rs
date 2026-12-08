@@ -10,6 +10,7 @@ use memex_shared::library::{RecordId, TagId};
 use leptos::html::*;
 use leptos::prelude::*;
 use leptos_router::components::*;
+use leptos_router::hooks::use_params_map;
 use leptos_router::path;
 use std::collections::HashSet;
 
@@ -86,4 +87,12 @@ fn use_library() -> ReactiveLibrary {
 
 fn use_worker_channel() -> BrowserPort<ToWorker> {
   use_context().expect("use_worker_channel")
+}
+
+fn use_record_id() -> Option<RecordId> {
+  let params = use_params_map();
+  let o_s = params.read().get("record_id");
+  let r_id = o_s.as_ref().map(|s| RecordId::from_str_r(s));
+  debug!(?o_s, ?r_id,);
+  r_id.map(|r| r.ok()).flatten()
 }

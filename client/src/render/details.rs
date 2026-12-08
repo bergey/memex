@@ -10,23 +10,14 @@ use memex_shared::library::{
 use leptos::html::*;
 use leptos::prelude::*;
 use leptos::tachys::html::event;
-use leptos_router::hooks::use_params_map;
 
 #[component]
 pub fn Details() -> impl IntoView {
-  let params = use_params_map();
-  let o_id = move || {
-    let o_s = params.read().get("record_id");
-    let r_id = o_s.as_ref().map(|s| RecordId::from_str_r(s));
-    debug!(?o_s, ?r_id,);
-    r_id.map(|r| r.ok()).flatten()
-  };
-
   let navigate = leptos_router::hooks::use_navigate();
   let tx = use_worker_channel();
   let library = use_library();
   let o_record = move || {
-    o_id()
+    super::use_record_id()
       .map(|record_id| {
         library
           .records
