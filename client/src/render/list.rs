@@ -5,24 +5,24 @@ use memex_shared::library::action::Action;
 
 use memex_query::*;
 
-use leptos::html::*;
+use leptos::html::{self, *};
 use leptos::prelude::*;
 use leptos::tachys::html::event;
 
-pub fn list_section() -> impl IntoView {
-  let display = Memo::new(|_| {
-    let o_width = use_context::<ReadSignal<super::WindowWidth>>().map(|s| s.get().0).unwrap_or_default();
-    let o_record_id = super::use_record_id();
-    if let Some(width) = o_width {
-      super::Display {
-        list: width > 750 || o_record_id.is_none(),
-        details: width > 750 || o_record_id.is_some(),
-      }
+pub fn page() -> impl IntoView {
+  let width = super::use_window_width();
+
+  (
+    self::section(),
+    if width.get().map(|w| w > 750).unwrap_or(true) {
+      Some(crate::render::details::fallback())
     } else {
-      super::Display::default()
-    }
-  });
-  provide_context(display.clone());
+      None
+    },
+  )
+}
+
+pub fn section() -> impl IntoView {
   let library = super::use_library();
   let filtered = Memo::new(move |old| {
     let search = library.search.get();
@@ -39,14 +39,7 @@ pub fn list_section() -> impl IntoView {
     }
   });
 
-  (
-    if display.get().list {
-      Some(section().id("list").child((menu(), list_table(filtered))))
-    } else {
-      None
-    },
-    leptos_router::nested_router::Outlet(),
-  )
+  html::section().id("list").child((menu(), list_table(filtered)))
 }
 
 fn menu() -> impl IntoView {

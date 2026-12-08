@@ -25,11 +25,9 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
   view! {
     <Router>
       <Routes fallback=|| "Not found" >
-      <ParentRoute path=path!("/") view=list::list_section>
-        <Route path=path!("d/:record_id") view=details::details />
-        <Route path=path!("") view=details::fallback />
-      </ParentRoute>
-      <Route path=path!("/account") view=account::Account />
+        <Route path=path!("/") view=list::page />
+        <Route path=path!("/d/:record_id") view=details::page />
+        <Route path=path!("/account") view=account::Account />
       </Routes>
     </Router>
   }
@@ -89,39 +87,24 @@ fn use_record_id() -> Option<RecordId> {
   r_id.map(|r| r.ok()).flatten()
 }
 
-fn use_window_display() -> Memo<Display> {
-  use_context().expect("display should be in leptos context")
-}
-
 /// type tag for provide_context
-#[derive(PartialEq, Eq, Clone, Debug, Default)]
-struct WindowWidth(Option<i32>);
-
 #[derive(PartialEq, Eq, Clone, Debug)]
-struct Display {
-  list: bool,
-  details: bool,
+struct WindowWidth(ReadSignal<Option<i32>>);
+
+fn use_window_width() -> ReadSignal<Option<i32>> {
+  use_context::<WindowWidth>().expect("use_window_width").0
 }
 
-impl Default for Display {
-  fn default() -> Self {
-    Display {
-      list: true,
-      details: true,
-    }
-  }
-}
-
-fn setup_width_signal() -> ReadSignal<WindowWidth> {
-  let (width, set_width) = signal(WindowWidth(None));
+fn setup_width_signal() -> WindowWidth {
+  let (width, set_width) = signal(None);
   let cb = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(move |_event| {
-    set_width.set(WindowWidth(client_width()));
+    set_width.set(client_width());
   });
   if let Some(win) = web_sys::window() {
     win.set_onresize(Some(cb.as_ref().unchecked_ref()));
   }
   cb.forget();
-  width
+  WindowWidth(width)
 }
 
 // not sure if the Option is worth the hassle; might be fine to error if called from bad context

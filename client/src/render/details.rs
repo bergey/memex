@@ -11,9 +11,9 @@ use leptos::html::*;
 use leptos::prelude::*;
 use leptos::tachys::html::event;
 
-pub fn details() -> impl IntoView {
+pub fn page() -> impl IntoView {
   let navigate = leptos_router::hooks::use_navigate();
-  let display = super::use_window_display();
+  let width = super::use_window_width();
   let tx = use_worker_channel();
   let library = use_library();
   let o_record = move || {
@@ -31,13 +31,14 @@ pub fn details() -> impl IntoView {
       navigate("/", Default::default());
       None
     }
-    Some(record) => {
-      if display.get().details {
-        Some(inner(tx.clone(), record.clone()))
+    Some(record) => Some((
+      if width.get().map(|w| w > 750).unwrap_or(true) {
+        Some(super::list::section())
       } else {
         None
-      }
-    }
+      },
+      inner(tx.clone(), record.clone()),
+    )),
   }
 }
 
@@ -133,17 +134,10 @@ fn inner(tx: BrowserPort<ToWorker>, selected: Record) -> impl IntoView {
 }
 
 pub fn fallback() -> impl IntoView {
-  let display = super::use_window_display();
-  if display.get().details {
-    Some(
-      section()
-        .id("details")
-        .child((h1().child("Details"),))
-        .into_any(),
-    )
-  } else {
-    None
-  }
+  section()
+    .id("details")
+    .child((h1().child("Details"),))
+    .into_any()
 }
 
 fn field<T>(
