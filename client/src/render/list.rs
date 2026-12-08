@@ -10,9 +10,7 @@ use leptos::prelude::*;
 use leptos::tachys::html::event;
 
 pub fn list_section() -> impl IntoView {
-  let tx = super::use_worker_channel();
   let library = super::use_library();
-  let mut library_add_button = tx.clone();
   let filtered = Memo::new(move |old| {
     let search = library.search.get();
     if search.is_empty() {
@@ -27,47 +25,60 @@ pub fn list_section() -> impl IntoView {
       }
     }
   });
+  let display = super::use_window_display();
 
   (
-    section().id("list").child((
-      div().class("menu").child((
-        button()
-          .on(event::click, move |_| {
-            library_add_button.send(&ToWorker::Library(Action::AddRecord));
-          })
-          .child("Add"),
-        input().bind(leptos::attr::Value, library.search),
-      )),
-      table().child((
-        thead().child(tr().child((th().child("Title"), th().child("Author")))),
-        For(ForProps {
-          each: move || filtered.get(),
-          key: |record| record.id.clone(),
-          children: move |record| {
-            tr()
-              .class(("selected", {
-                let id = Some(record.id.clone());
-                let selected_id = super::use_record_id();
-                move || id == selected_id
-              }))
-              .on(event::click, {
-                // TODO <a> links accessible, but whole row should be click target
-                let navigate = leptos_router::hooks::use_navigate();
-                let id = format!("/d/{}", record.id.to_string());
-                move |_| {
-                  navigate(&id, Default::default());
-                }
-              })
-              .child((
-                td().child(move || record.title.get()),
-                td().child(move || record.author.get()),
-              ))
-          },
-        }),
-      )),
-    )),
+    if display.details {
+      Some(section().id("list").child((menu(), list_table(filtered))))
+    } else {
+      None
+    },
     leptos_router::nested_router::Outlet(),
   )
+}
+
+fn menu() -> impl IntoView {
+  let library = super::use_library();
+  let mut tx = super::use_worker_channel();
+
+  div().class("menu").child((
+    button()
+      .on(event::click, move |_| {
+        tx.send(&ToWorker::Library(Action::AddRecord));
+      })
+      .child("Add"),
+    input().bind(leptos::attr::Value, library.search),
+  ))
+}
+
+fn list_table(filtered: Memo<Vec<Record>>) -> impl IntoView {
+  table().child((
+    thead().child(tr().child((th().child("Title"), th().child("Author")))),
+    For(ForProps {
+      each: move || filtered.get(),
+      key: |record| record.id.clone(),
+      children: move |record| {
+        tr()
+          .class(("selected", {
+            let id = Some(record.id.clone());
+            let selected_id = super::use_record_id();
+            move || id == selected_id
+          }))
+          .on(event::click, {
+            // TODO <a> links accessible, but whole row should be click target
+            let navigate = leptos_router::hooks::use_navigate();
+            let id = format!("/d/{}", record.id.to_string());
+            move |_| {
+              navigate(&id, Default::default());
+            }
+          })
+          .child((
+            td().child(move || record.title.get()),
+            td().child(move || record.author.get()),
+          ))
+      },
+    }),
+  ))
 }
 
 fn filter_library(query: Query<String>, records: &RwSignal<Vec<Record>>) -> Vec<Record> {

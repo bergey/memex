@@ -96,24 +96,25 @@ fn use_window_display() -> WindowDisplay {
 #[derive(PartialEq, Eq, Clone, Debug)]
 struct WindowDisplay {
   width: i32,
+  list: bool,
   details: bool,
 }
 
 impl Default for WindowDisplay {
   fn default() -> Self {
-    WindowDisplay { width: -1, details: true }
+    WindowDisplay {
+      width: -1,
+      list: true,
+      details: true,
+    }
   }
 }
 
 fn setup_width_signal() -> ReadSignal<WindowDisplay> {
-  let (width, set_width) = signal(WindowDisplay::default());
+  let (width, mut set_width) = signal(WindowDisplay::default());
+  set_window_display(&mut set_width);
   let cb = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(move |_event| {
-    if let Some(width) = client_width() {
-      set_width.set(WindowDisplay {
-        width,
-        details: width > 750,
-      })
-    }
+    set_window_display(&mut set_width);
   });
   if let Some(win) = web_sys::window() {
     win.set_onresize(Some(cb.as_ref().unchecked_ref()));
@@ -124,4 +125,17 @@ fn setup_width_signal() -> ReadSignal<WindowDisplay> {
 // not sure if the Option is worth the hassle; might be fine to error if called from bad context
 fn client_width() -> Option<i32> {
   Some(web_sys::window()?.document()?.body()?.client_width())
+}
+
+fn set_window_display(set_width: &mut WriteSignal<WindowDisplay>) {
+  // BUG FIXME cannot use_params_map outside of route
+  let o_record_id = use_record_id();
+  debug!(?o_record_id);
+  if let Some(width) = client_width() {
+    set_width.set(WindowDisplay {
+      width,
+      list: width > 750 || o_record_id.is_none(),
+      details: width > 750 || o_record_id.is_some(),
+    })
+  }
 }
