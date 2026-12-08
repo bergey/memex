@@ -69,60 +69,63 @@ pub fn details(tx: BrowserPort<ToWorker>, selected: RwSignal<Option<Record>>) ->
 
       section()
         .id("details")
-        .child((ul().child((
-          text_field("Title", selected.title, &RecordField::Title),
-          text_field("Author", selected.author, &RecordField::Author),
-          text_field("Type", selected.typ, &RecordField::Type),
-          text_field("URL", selected.url, &RecordField::Url),
-          date_field("Date", selected.date, &RecordField::Date),
-          date_field("Date Added", selected.date_added, &RecordField::DateAdded),
-          date_field("Read Last", selected.read_last, &RecordField::ReadLast),
-          div().id("tags").child((
-            button()
-              .on(event::click, {
-                let mut tx = tx.clone();
-                let id = selected.id.clone();
-                move |_| tx.send(&ToWorker::Library(Action::AddTag(id.clone())))
-              })
-              .child("Add Tag"),
-            ul().child(For(ForProps {
-              each: move || selected.tags.get(),
-              key: |tag| tag.id.clone(),
-              children: {
-                let tx = tx.clone();
-                move |tag| {
-                  li().child((
-                    input()
-                      .bind(leptos::attr::Value, tag.name)
-                      .on(event::change, {
+        .child((
+          div().class("menu").child((a().href("..").class("button").child("Up"),)),
+          ul().child((
+            text_field("Title", selected.title, &RecordField::Title),
+            text_field("Author", selected.author, &RecordField::Author),
+            text_field("Type", selected.typ, &RecordField::Type),
+            text_field("URL", selected.url, &RecordField::Url),
+            date_field("Date", selected.date, &RecordField::Date),
+            date_field("Date Added", selected.date_added, &RecordField::DateAdded),
+            date_field("Read Last", selected.read_last, &RecordField::ReadLast),
+            div().id("tags").child((
+              button()
+                .on(event::click, {
+                  let mut tx = tx.clone();
+                  let id = selected.id.clone();
+                  move |_| tx.send(&ToWorker::Library(Action::AddTag(id.clone())))
+                })
+                .child("Add Tag"),
+              ul().child(For(ForProps {
+                each: move || selected.tags.get(),
+                key: |tag| tag.id.clone(),
+                children: {
+                  let tx = tx.clone();
+                  move |tag| {
+                    li().child((
+                      input()
+                        .bind(leptos::attr::Value, tag.name)
+                        .on(event::change, {
+                          let mut tx = tx.clone();
+                          let r_id = selected.id.clone();
+                          let t_id = tag.id.clone();
+                          move |_| {
+                            tx.send(&ToWorker::Library(Action::SetTag(
+                              r_id.clone(),
+                              t_id.clone(),
+                              tag.name.get(),
+                            )))
+                          }
+                        }),
+                      button().child("-").on(event::click, {
                         let mut tx = tx.clone();
                         let r_id = selected.id.clone();
                         let t_id = tag.id.clone();
                         move |_| {
-                          tx.send(&ToWorker::Library(Action::SetTag(
+                          tx.send(&ToWorker::Library(Action::DeleteTag(
                             r_id.clone(),
                             t_id.clone(),
-                            tag.name.get(),
                           )))
                         }
                       }),
-                    button().child("-").on(event::click, {
-                      let mut tx = tx.clone();
-                      let r_id = selected.id.clone();
-                      let t_id = tag.id.clone();
-                      move |_| {
-                        tx.send(&ToWorker::Library(Action::DeleteTag(
-                          r_id.clone(),
-                          t_id.clone(),
-                        )))
-                      }
-                    }),
-                  ))
-                }
-              },
-            })),
+                    ))
+                  }
+                },
+              })),
+            )),
           )),
-        )),))
+        ))
         .into_any()
     } else {
       section()

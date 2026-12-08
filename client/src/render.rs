@@ -16,6 +16,7 @@ use std::collections::HashSet;
 
 #[component]
 pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
+  // TODO library ID in URL
   provide_context(reactive.clone());
   provide_context(tx.clone());
   view! {
@@ -36,7 +37,6 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
 
 fn library_page(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
   (
-    search(reactive.clone()),
     list::list_section(reactive.clone(), tx.clone()),
     details::details(tx, reactive.selected),
   )

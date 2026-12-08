@@ -26,11 +26,14 @@ pub fn list_section(library: super::ReactiveLibrary, tx: BrowserPort<ToWorker>) 
     }
   });
   section().id("list").child((
-    div().class("menu").child((button()
-      .on(event::click, move |_| {
-        library_add_button.send(&ToWorker::Library(Action::AddRecord));
-      })
-      .child("Add"),)),
+    div().class("menu").child((
+      button()
+        .on(event::click, move |_| {
+          library_add_button.send(&ToWorker::Library(Action::AddRecord));
+        })
+        .child("Add"),
+      input().bind(leptos::attr::Value, library.search),
+    )),
     table().child((
       thead().child(tr().child((th().child("Title"), th().child("Author")))),
       For(ForProps {
