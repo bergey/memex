@@ -21,6 +21,7 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
   provide_context(reactive.clone());
   provide_context(tx.clone());
   provide_context(setup_width_signal());
+
   view! {
     <Router>
       <Routes fallback=|| "Not found" >
@@ -88,54 +89,42 @@ fn use_record_id() -> Option<RecordId> {
   r_id.map(|r| r.ok()).flatten()
 }
 
-fn use_window_display() -> WindowDisplay {
-  use_context().unwrap_or_default()
+fn use_window_display() -> Memo<Display> {
+  use_context().expect("display should be in leptos context")
 }
 
 /// type tag for provide_context
+#[derive(PartialEq, Eq, Clone, Debug, Default)]
+struct WindowWidth(Option<i32>);
+
 #[derive(PartialEq, Eq, Clone, Debug)]
-struct WindowDisplay {
-  width: i32,
+struct Display {
   list: bool,
   details: bool,
 }
 
-impl Default for WindowDisplay {
+impl Default for Display {
   fn default() -> Self {
-    WindowDisplay {
-      width: -1,
+    Display {
       list: true,
       details: true,
     }
   }
 }
 
-fn setup_width_signal() -> ReadSignal<WindowDisplay> {
-  let (width, mut set_width) = signal(WindowDisplay::default());
-  set_window_display(&mut set_width);
+fn setup_width_signal() -> ReadSignal<WindowWidth> {
+  let (width, set_width) = signal(WindowWidth(None));
   let cb = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(move |_event| {
-    set_window_display(&mut set_width);
+    set_width.set(WindowWidth(client_width()));
   });
   if let Some(win) = web_sys::window() {
     win.set_onresize(Some(cb.as_ref().unchecked_ref()));
   }
+  cb.forget();
   width
 }
 
 // not sure if the Option is worth the hassle; might be fine to error if called from bad context
 fn client_width() -> Option<i32> {
   Some(web_sys::window()?.document()?.body()?.client_width())
-}
-
-fn set_window_display(set_width: &mut WriteSignal<WindowDisplay>) {
-  // BUG FIXME cannot use_params_map outside of route
-  let o_record_id = use_record_id();
-  debug!(?o_record_id);
-  if let Some(width) = client_width() {
-    set_width.set(WindowDisplay {
-      width,
-      list: width > 750 || o_record_id.is_none(),
-      details: width > 750 || o_record_id.is_some(),
-    })
-  }
 }
