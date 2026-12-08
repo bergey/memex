@@ -11,8 +11,7 @@ use leptos::html::*;
 use leptos::prelude::*;
 use leptos::tachys::html::event;
 
-#[component]
-pub fn Details() -> impl IntoView {
+pub fn details() -> impl IntoView {
   let navigate = leptos_router::hooks::use_navigate();
   let tx = use_worker_channel();
   let library = use_library();
@@ -31,109 +30,106 @@ pub fn Details() -> impl IntoView {
       navigate("/", Default::default());
       None
     }
-    Some(record) => Some(details(tx.clone(), RwSignal::new(Some(record.clone())))),
+    Some(record) => Some(inner(tx.clone(), record.clone())),
   }
 }
 
-pub fn details(tx: BrowserPort<ToWorker>, selected: RwSignal<Option<Record>>) -> impl IntoView {
+fn inner(tx: BrowserPort<ToWorker>, selected: Record) -> impl IntoView {
   // update CRDT only on blur.  Accept lost edits if remote change comes through before blur
   // someday if I build a history UI that supports AM get_all / manual conflict resolution, consider flushing dirty fields
-  move || {
-    if let Some(selected) = selected.read().clone() {
-      let text_field = {
-        let tx = tx.clone();
-        let id = selected.id.clone();
-        move |name: &'static str,
-              signal: RwSignal<String>,
-              action: &'static dyn Fn(String) -> RecordField| {
-          field(tx.clone(), id.clone(), name, signal, action, &identity)
-        }
-      };
-
-      let date_field = {
-        let tx = tx.clone();
-        let id = selected.id.clone();
-        move |name: &'static str,
-              signal: RwSignal<String>,
-              action: &'static dyn Fn(Date) -> RecordField| {
-          field(
-            tx.clone(),
-            id.clone(),
-            name,
-            signal,
-            action,
-            &Date::from_str,
-          )
-        }
-      };
-
-      section()
-        .id("details")
-        .child((
-          div().class("menu").child((a().href("..").class("button").child("Up"),)),
-          ul().child((
-            text_field("Title", selected.title, &RecordField::Title),
-            text_field("Author", selected.author, &RecordField::Author),
-            text_field("Type", selected.typ, &RecordField::Type),
-            text_field("URL", selected.url, &RecordField::Url),
-            date_field("Date", selected.date, &RecordField::Date),
-            date_field("Date Added", selected.date_added, &RecordField::DateAdded),
-            date_field("Read Last", selected.read_last, &RecordField::ReadLast),
-            div().id("tags").child((
-              button()
-                .on(event::click, {
-                  let mut tx = tx.clone();
-                  let id = selected.id.clone();
-                  move |_| tx.send(&ToWorker::Library(Action::AddTag(id.clone())))
-                })
-                .child("Add Tag"),
-              ul().child(For(ForProps {
-                each: move || selected.tags.get(),
-                key: |tag| tag.id.clone(),
-                children: {
-                  let tx = tx.clone();
-                  move |tag| {
-                    li().child((
-                      input()
-                        .bind(leptos::attr::Value, tag.name)
-                        .on(event::change, {
-                          let mut tx = tx.clone();
-                          let r_id = selected.id.clone();
-                          let t_id = tag.id.clone();
-                          move |_| {
-                            tx.send(&ToWorker::Library(Action::SetTag(
-                              r_id.clone(),
-                              t_id.clone(),
-                              tag.name.get(),
-                            )))
-                          }
-                        }),
-                      button().child("-").on(event::click, {
-                        let mut tx = tx.clone();
-                        let r_id = selected.id.clone();
-                        let t_id = tag.id.clone();
-                        move |_| {
-                          tx.send(&ToWorker::Library(Action::DeleteTag(
-                            r_id.clone(),
-                            t_id.clone(),
-                          )))
-                        }
-                      }),
-                    ))
-                  }
-                },
-              })),
-            )),
-          )),
-        ))
-        .into_any()
-    } else {
-      section()
-        .id("details")
-        .child((h1().child("Details"),))
-        .into_any()
+  let text_field = {
+    let tx = tx.clone();
+    let id = selected.id.clone();
+    move |name: &'static str,
+          signal: RwSignal<String>,
+          action: &'static dyn Fn(String) -> RecordField| {
+      field(tx.clone(), id.clone(), name, signal, action, &identity)
     }
-  }
+  };
+
+  let date_field = {
+    let tx = tx.clone();
+    let id = selected.id.clone();
+    move |name: &'static str,
+          signal: RwSignal<String>,
+          action: &'static dyn Fn(Date) -> RecordField| {
+      field(
+        tx.clone(),
+        id.clone(),
+        name,
+        signal,
+        action,
+        &Date::from_str,
+      )
+    }
+  };
+
+  section().id("details").child((
+    div()
+      .class("menu")
+      .child((a().href("..").class("button").child("Up"),)),
+    ul().child((
+      text_field("Title", selected.title, &RecordField::Title),
+      text_field("Author", selected.author, &RecordField::Author),
+      text_field("Type", selected.typ, &RecordField::Type),
+      text_field("URL", selected.url, &RecordField::Url),
+      date_field("Date", selected.date, &RecordField::Date),
+      date_field("Date Added", selected.date_added, &RecordField::DateAdded),
+      date_field("Read Last", selected.read_last, &RecordField::ReadLast),
+      div().id("tags").child((
+        button()
+          .on(event::click, {
+            let mut tx = tx.clone();
+            let id = selected.id.clone();
+            move |_| tx.send(&ToWorker::Library(Action::AddTag(id.clone())))
+          })
+          .child("Add Tag"),
+        ul().child(For(ForProps {
+          each: move || selected.tags.get(),
+          key: |tag| tag.id.clone(),
+          children: {
+            let tx = tx.clone();
+            move |tag| {
+              li().child((
+                input()
+                  .bind(leptos::attr::Value, tag.name)
+                  .on(event::change, {
+                    let mut tx = tx.clone();
+                    let r_id = selected.id.clone();
+                    let t_id = tag.id.clone();
+                    move |_| {
+                      tx.send(&ToWorker::Library(Action::SetTag(
+                        r_id.clone(),
+                        t_id.clone(),
+                        tag.name.get(),
+                      )))
+                    }
+                  }),
+                button().child("-").on(event::click, {
+                  let mut tx = tx.clone();
+                  let r_id = selected.id.clone();
+                  let t_id = tag.id.clone();
+                  move |_| {
+                    tx.send(&ToWorker::Library(Action::DeleteTag(
+                      r_id.clone(),
+                      t_id.clone(),
+                    )))
+                  }
+                }),
+              ))
+            }
+          },
+        })),
+      )),
+    )),
+  ))
+}
+
+pub fn fallback() -> impl IntoView {
+  section()
+    .id("details")
+    .child((h1().child("Details"),))
+    .into_any()
 }
 
 fn field<T>(

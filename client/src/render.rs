@@ -24,24 +24,14 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
   view! {
     <Router>
       <Routes fallback=|| "Not found" >
-      <Route path=path!("/") view={
-        let tx = tx.clone();
-        move || {
-          library_page(reactive.clone(), tx.clone())
-        }
-      } />
-      <Route path=path!("/d/:record_id") view=details::Details />
+      <ParentRoute path=path!("/") view=list::list_section>
+        <Route path=path!("d/:record_id") view=details::details />
+        <Route path=path!("") view=details::fallback />
+      </ParentRoute>
       <Route path=path!("/account") view=account::Account />
       </Routes>
     </Router>
   }
-}
-
-fn library_page(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
-  (
-    list::list_section(reactive.clone(), tx.clone()),
-    details::details(tx, reactive.selected),
-  )
 }
 
 fn search(library: ReactiveLibrary) -> impl IntoView {
@@ -57,7 +47,6 @@ fn search(library: ReactiveLibrary) -> impl IntoView {
 pub struct ReactiveLibrary {
   name: RwSignal<String>,
   records: RwSignal<Vec<Record>>, // Map RecordId Record ?  (removing ID from Record)
-  selected: RwSignal<Option<Record>>,
   search: RwSignal<String>,
 }
 
