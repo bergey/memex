@@ -102,7 +102,7 @@ async fn act(user: User, mut timer: Timer) {
   spawn(async move {
     loop {
       if let Some(Ok(tungstenite::Message::Binary(ws_bytes))) = read.next().await {
-        if let Ok(memex::Message::Library(am_msg)) = memex::Message::decode(&ws_bytes) {
+        if let Ok(memex::ToClient::Library(am_msg)) = memex::ToClient::decode(&ws_bytes) {
           if let Some(start_time) = rx.recv().await {
             let elapsed = Instant::now().duration_since(start_time);
             ROUND_TRIP_TIME.observe(elapsed.as_secs_f64());
@@ -118,8 +118,8 @@ async fn act(user: User, mut timer: Timer) {
     Some(sleep) => sleep.await,
     None => return, // other users satisfied all requests
   }
-  send_message(&mut write, memex::Message::Authorize(user.token), &tx).await;
-  send_message(&mut write, memex::Message::LibraryId(library_id), &tx).await;
+  send_message(&mut write, memex::ToServer::Authorize(user.token), &tx).await;
+  send_message(&mut write, memex::ToServer::LibraryId(library_id), &tx).await;
   let mut i = 1;
   let mut r_id = {
     let mut lock = shared.lock().unwrap();
@@ -143,14 +143,14 @@ async fn act(user: User, mut timer: Timer) {
       shared.generate_sync_message()
     };
     if let Some(am_msg) = o_msg {
-      send_message(&mut write, memex::Message::Library(am_msg), &tx).await;
+      send_message(&mut write, memex::ToServer::Library(am_msg), &tx).await;
     }
   }
 }
 
 async fn send_message(
   write: &mut SplitSink<WSS, tungstenite::Message>,
-  msg: memex::Message,
+  msg: memex::ToServer,
   tx: &mpsc::Sender<Instant>,
 ) {
   let r = write
