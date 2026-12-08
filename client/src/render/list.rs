@@ -41,20 +41,20 @@ pub fn list_section(library: super::ReactiveLibrary, tx: BrowserPort<ToWorker>) 
         each: move || filtered.get(),
         key: |record| record.id.clone(),
         children: move |record| {
-          let library = library.clone();
           tr()
-            .on(event::click, {
-              let record = record.clone();
-              move |_| {
-                debug!(record_id=record.id.to_string());
-                library.selected.set(Some(record.clone()));
-              }
-            })
             .class(("selected", {
               let id = Some(record.id.clone());
               let selected_id = selected_id.clone();
               move || id == selected_id()
             }))
+            .on(event::click, {
+              // TODO <a> links accessible, but whole row should be click target
+              let navigate = leptos_router::hooks::use_navigate();
+              let id = format!("/d/{}", record.id.to_string());
+              move |_| {
+                navigate(&id, Default::default());
+              }
+            })
             .child((
               td().child(move || record.title.get()),
               td().child(move || record.author.get()),
