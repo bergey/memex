@@ -13,12 +13,14 @@ use leptos_router::components::*;
 use leptos_router::hooks::use_params_map;
 use leptos_router::path;
 use std::collections::HashSet;
+use wasm_bindgen::JsCast;
 
 #[component]
 pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
   // TODO library ID in URL
   provide_context(reactive.clone());
   provide_context(tx.clone());
+  provide_context(setup_width_signal());
   view! {
     <Router>
       <Routes fallback=|| "Not found" >
@@ -95,4 +97,42 @@ fn use_record_id() -> Option<RecordId> {
   let r_id = o_s.as_ref().map(|s| RecordId::from_str_r(s));
   debug!(?o_s, ?r_id,);
   r_id.map(|r| r.ok()).flatten()
+}
+
+fn use_window_display() -> WindowDisplay {
+  use_context().unwrap_or_default()
+}
+
+/// type tag for provide_context
+#[derive(PartialEq, Eq, Clone, Debug)]
+struct WindowDisplay {
+  width: i32,
+  details: bool,
+}
+
+impl Default for WindowDisplay {
+  fn default() -> Self {
+    WindowDisplay { width: -1, details: true }
+  }
+}
+
+fn setup_width_signal() -> ReadSignal<WindowDisplay> {
+  let (width, set_width) = signal(WindowDisplay::default());
+  let cb = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(move |_event| {
+    if let Some(width) = client_width() {
+      set_width.set(WindowDisplay {
+        width,
+        details: width > 750,
+      })
+    }
+  });
+  if let Some(win) = web_sys::window() {
+    win.set_onresize(Some(cb.as_ref().unchecked_ref()));
+  }
+  width
+}
+
+// not sure if the Option is worth the hassle; might be fine to error if called from bad context
+fn client_width() -> Option<i32> {
+  Some(web_sys::window()?.document()?.body()?.client_width())
 }
