@@ -32,17 +32,25 @@ pub fn page() -> impl IntoView {
       None
     }
     Some(record) => Some((
-      if width.get().map(|w| w > super::TWO_COLUMN_WIDTH).unwrap_or(true) {
+      if width
+        .get()
+        .map(|w| w > super::TWO_COLUMN_WIDTH)
+        .unwrap_or(true)
+      {
         Some(super::list::section())
       } else {
         None
       },
-      inner(tx.clone(), record.clone()),
+      inner(tx.clone(), record.clone(), width.clone()),
     )),
   }
 }
 
-fn inner(tx: BrowserPort<ToWorker>, selected: Record) -> impl IntoView {
+fn inner(
+  tx: BrowserPort<ToWorker>,
+  selected: Record,
+  width: ReadSignal<Option<i32>>,
+) -> impl IntoView {
   // update CRDT only on blur.  Accept lost edits if remote change comes through before blur
   // someday if I build a history UI that supports AM get_all / manual conflict resolution, consider flushing dirty fields
   let text_field = {
@@ -73,9 +81,21 @@ fn inner(tx: BrowserPort<ToWorker>, selected: Record) -> impl IntoView {
   };
 
   section().id("details").child((
-    div()
-      .class("menu")
-      .child((a().href("..").class("button").child("Up"),)),
+    // menu
+    if width
+      .get()
+      .map(|w| w < super::TWO_COLUMN_WIDTH)
+      .unwrap_or(true)
+    {
+      Some(
+        div()
+          .class("menu")
+          .child((a().href("..").class("button").child("Up"),)),
+      )
+    } else {
+      None
+    },
+
     ul().child((
       text_field("Title", selected.title, &RecordField::Title),
       text_field("Author", selected.author, &RecordField::Author),
