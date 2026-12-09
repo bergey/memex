@@ -30,7 +30,7 @@ async function registerServiceWorker() {
         }
       }
     } catch (error) {
-      console.error(`Registration failed with ${error}`);
+      console.error(`Service worker registration failed with ${error}`);
     }
   }
 }

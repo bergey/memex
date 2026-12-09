@@ -3,7 +3,7 @@ default: (wasm "dev") serve
 serve:
     pnpm parcel public/index.html
 
-wasm profile:
+wasm profile $HTTP_PREFIX="":
     wasm-pack build --target web --out-dir {{wasm_dir}} --no-typescript --{{profile}} --no-pack
 
 parcel-release:
@@ -22,7 +22,6 @@ clean-all: clean
     rm -rf {{wasm_dir}}
     rm -rf .parcel-cache
 
-# allow preview before deploy
-release: clean-all (wasm "release") parcel-release (websocket "wss://austenite.moray-palermo.ts.net/memex/api/ws")
+release: clean-all (wasm "release" "/memex") parcel-release (websocket "wss://austenite.moray-palermo.ts.net/memex/api/ws")
 
 wasm_dir := ".wasm_pack"

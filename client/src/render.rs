@@ -23,10 +23,11 @@ pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoVi
   provide_context(reactive.clone());
   provide_context(tx.clone());
   provide_context(setup_width_signal());
+  let http_prefix = std::option_env!("HTTP_PREFIX").unwrap_or("");
 
   view! {
-    <Router>
-      <Routes fallback=|| "Not found" >
+    <Router base={http_prefix}>
+      <Routes fallback=move || format!("Not found http_prefix={http_prefix}") >
         <Route path=path!("/") view=list::page />
         <Route path=path!("/d/:record_id") view=details::page />
         <Route path=path!("/account") view=account::Account />
