@@ -14,7 +14,7 @@ pub fn page() -> impl IntoView {
 
   (
     self::section(),
-    if width.get().map(|w| w > 750).unwrap_or(true) {
+    if width.get().map(|w| w > super::TWO_COLUMN_WIDTH).unwrap_or(true) {
       Some(crate::render::details::fallback())
     } else {
       None

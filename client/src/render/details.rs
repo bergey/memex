@@ -32,7 +32,7 @@ pub fn page() -> impl IntoView {
       None
     }
     Some(record) => Some((
-      if width.get().map(|w| w > 750).unwrap_or(true) {
+      if width.get().map(|w| w > super::TWO_COLUMN_WIDTH).unwrap_or(true) {
         Some(super::list::section())
       } else {
         None

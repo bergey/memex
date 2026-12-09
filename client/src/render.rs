@@ -15,6 +15,8 @@ use leptos_router::path;
 use std::collections::HashSet;
 use wasm_bindgen::JsCast;
 
+const TWO_COLUMN_WIDTH: i32 = 750;
+
 #[component]
 pub fn Body(reactive: ReactiveLibrary, tx: BrowserPort<ToWorker>) -> impl IntoView {
   // TODO library ID in URL
