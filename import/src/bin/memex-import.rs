@@ -1,6 +1,7 @@
 use memex_shared::*;
+use memex_cli::postgres::*;
 
-use automerge::{ActorId, AutoCommit};
+use automerge::ActorId;
 use clap::Parser;
 use futures_util::TryStreamExt;
 use sqlx::postgres::PgPoolOptions;
@@ -79,6 +80,9 @@ pub struct ZoteroItem {
   pub id: i32,
   pub title: String,
   pub url: String,
+  // TODO typ, date, date_added
+  // TODO collection name (into memex tag)
+  // TODO zotero URI (or library_id & key)
   pub tags: Vec<String>,
 }
 
@@ -109,36 +113,4 @@ pub async fn load_zotero(limit: Option<i32>) -> anyhow::Result<Vec<ZoteroItem>> 
     })
   }
   Ok(items)
-}
-
-// cf server::database
-
-async fn read_postgres(
-  transaction: &mut Transaction<'_, Postgres>,
-  id: LibraryId,
-) -> anyhow::Result<Option<AutoCommit>> {
-  let row: Option<Vec<u8>> =
-    query_scalar!("select value from libraries where id = $1", id.to_uuid())
-      .fetch_optional(&mut **transaction)
-      .await?
-      .flatten(); // TODO null value should be eq new empty Library?
-
-  Ok(row.and_then(|bytes: Vec<u8>| AutoCommit::load(bytes.as_ref()).ok()))
-}
-
-async fn save_postgres(
-  transaction: &mut Transaction<'_, Postgres>,
-  id: LibraryId,
-  library: &mut AutoCommit,
-) -> anyhow::Result<()> {
-  let bytes = library.save();
-  query!(
-    "insert into libraries (id, value) values ($1, $2) \
-on conflict (id) do update set value = $2",
-    id.to_uuid(),
-    bytes
-  )
-  .execute(&mut **transaction)
-  .await?;
-  Ok(())
 }
