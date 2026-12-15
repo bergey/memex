@@ -1,4 +1,5 @@
 [env("RUST_LOG", "debug")]
 [env("LOG_FORMAT", "pretty")]
+[env("DATABASE_URL", "postgres://memex:memex@localhost:5432/memex-dev")]
 run:
   cargo run
