@@ -1,7 +1,11 @@
-default: (wasm "dev") serve
+[parallel]
+default: wasm-watch serve
 
 serve:
     pnpm parcel public/index.html
+
+wasm-watch:
+  watchexec -f '*.rs' -f 'Cargo.toml' -- wasm-pack build --target web --out-dir {{wasm_dir}} --no-typescript --dev --no-pack
 
 wasm profile $HTTP_PREFIX="":
     wasm-pack build --target web --out-dir {{wasm_dir}} --no-typescript --{{profile}} --no-pack
