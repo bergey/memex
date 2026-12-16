@@ -8,7 +8,7 @@ edition = "2021"
 [dependencies]
 anyhow.workspace = true
 automerge.workspace = true
-clap = { version = "4.6.7", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 futures-util = "0.3.34"
 glob = "0.3.4"
 memex-query.path = "../query"
@@ -16,5 +16,5 @@ memex-shared.path = "../memex-shared"
 serde_json = "1.0.157"
 sqlx = { workspace = true, features = ["runtime-tokio", "sqlite", "postgres", "uuid"] }
 tokio = { workspace = true, features = [ "rt-multi-thread", "macros" ] }
-tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "fmt"] }
 tracing.workspace = true

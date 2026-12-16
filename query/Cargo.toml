@@ -6,4 +6,4 @@ authors.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-winnow = "1.0.4"
+winnow = "1.0.5"

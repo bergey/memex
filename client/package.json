@@ -4,12 +4,12 @@
   "author": "Daniel Bergey",
   "private": true,
   "devDependencies": {
-    "@parcel/packager-raw-url": "^2.16",
-    "@parcel/service-worker": "^2.16",
-    "@parcel/transformer-webmanifest": "^2.16",
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^26.6.5",
-    "parcel": "^2.16"
+    "@parcel/packager-raw-url": "^2.16.4",
+    "@parcel/service-worker": "^2.16.4",
+    "@parcel/transformer-webmanifest": "^2.16.4",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "parcel": "^2.16.4"
   },
   "scripts": {}
 }
