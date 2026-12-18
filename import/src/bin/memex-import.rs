@@ -55,9 +55,20 @@ async fn main() -> anyhow::Result<()> {
     }
   };
 
+  // Zotero IDs so we do not introduce duplicates
+  let mut zids = std::collections::HashSet::new();
+  for r in library.records() {
+    for eid in r.external_ids {
+      zids.insert(eid);
+    }
+  }
+
   // import docs into AM / memex schema
   let zots = load_zotero(args.limit).await?; // load docs from Zotero
   for (i, z) in zots.iter().enumerate() {
+    if zids.contains(&z.link) {
+      continue // TODO support merge
+    }
     let r_id = library.add_record();
     library.add_external_id(&r_id, &z.link)?;
     library.set_title(&r_id, &z.title)?;
