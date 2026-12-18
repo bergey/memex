@@ -43,6 +43,13 @@ impl Library {
       .ok_or(anyhow::anyhow!("missing tag we just inserted"))?;
     Ok(TagId(tag_id))
   }
+
+  pub fn add_external_id(&mut self, r_id: &RecordId, s: &str) -> anyhow::Result<()> {
+    let eids = self.ensure_set(&r_id.0, "eids")?;
+    let len = self.replicated.length(&eids);
+    self.replicated.insert(&eids, len, s)?;
+    Ok(())
+  }
 }
 
 #[cfg(test)]

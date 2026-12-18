@@ -33,6 +33,7 @@ pub struct Record {
   pub date_added: date::Date,
   pub read_last: date::Date,
   pub tags: Vec<Tag>,
+  pub external_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -95,6 +96,11 @@ impl Library {
             id: TagId(t_id),
             name: val.into_string().unwrap(),
           })
+          .collect(),
+        external_ids:self
+          .iter_set(&r_id, "eids")
+          .unwrap()
+          .map(|(val, _t_id)| val.into_string().unwrap())
           .collect(),
         id: RecordId(r_id),
       })

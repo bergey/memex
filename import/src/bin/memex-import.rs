@@ -39,7 +39,7 @@ async fn main() -> anyhow::Result<()> {
 
   // load AM doc from Postgres
   let library_id = LibraryId(args.library_id);
-  let actor_id = ActorId::random();
+  let actor_id = ActorId::random(); // TODO stable ID for multiple imports
   let mut transaction = postgres.begin().await?;
   let mut library = {
     let o_document = read_postgres(&mut transaction, library_id).await?;
@@ -59,6 +59,7 @@ async fn main() -> anyhow::Result<()> {
   let zots = load_zotero(args.limit).await?; // load docs from Zotero
   for (i, z) in zots.iter().enumerate() {
     let r_id = library.add_record();
+    library.add_external_id(&r_id, &z.link)?;
     library.set_title(&r_id, &z.title)?;
     library.set_url(&r_id, &z.url)?;
     for t in &z.tags {
@@ -78,6 +79,7 @@ async fn main() -> anyhow::Result<()> {
 
 pub struct ZoteroItem {
   pub id: i32,
+  link: String,
   pub title: String,
   pub url: String,
   // TODO typ, date, date_added
@@ -95,21 +97,41 @@ pub async fn load_zotero(limit: Option<i32>) -> anyhow::Result<Vec<ZoteroItem>> 
   // subquery for each of title, url, joining fieldData
   // subquery for creators, firstName & lastName (only one for now?)
   // let rows = sqlx::query_file_as!(ZoteroItem, "sql/zotero.sql")
-  let mut rows = sqlx::query(" with titles as ( select itemID, value as title from itemData join fieldsCombined using (fieldID) join itemDataValues using (valueID) where fieldName = 'title'), urls as ( select itemID, value as url from itemData join fieldsCombined using (fieldID) join itemDataValues using (valueID) where fieldName = 'url'), tags_comma as ( select itemID, group_concat(name) as tags from itemTags join tags using (tagID) group by itemID ) select itemID, title, url, tags from titles join urls using (itemID) join tags_comma using (itemID) limit $1").bind(limit.unwrap_or(100_000))
+  let mut rows = sqlx::query(r#"with
+titles as ( select itemID, value as title from itemData join fieldsCombined using (fieldID) join itemDataValues using (valueID) where fieldName = 'title'),
+urls as ( select itemID, value as url from itemData join fieldsCombined using (fieldID) join itemDataValues using (valueID) where fieldName = 'url'),
+tags_comma as ( select itemID, group_concat(name) as tags from itemTags join tags using (tagID) group by itemID ),
+collections_comma as (select itemID, group_concat(collectionName) as collections from collectionItems join collections using (collectionID) group by itemID)
+
+select itemID, libraryID, key, title, url, tags, collections
+from items join titles using (itemID) join urls using (itemID) join tags_comma using (itemID) join collections_comma using (itemID)
+limit $1
+"#).bind(limit.unwrap_or(100_000))
         .fetch(&mut *conn);
   let mut items = Vec::new();
   // might be nicer to expose the stream, materialize only one ZoteroItem at a time
   // Could likely borrow &str in that case, maybe expose an iterator over tags also
   while let Some(row) = rows.try_next().await? {
     let id = row.try_get("itemID")?;
+    let library_id: i64 = row.try_get("libraryID")?;
+    let key: String = row.try_get("key")?;
     let title = row.try_get("title")?;
     let url = row.try_get("url")?;
     let tags_comma: &str = row.try_get("tags")?;
+    let collections_comma: &str = row.try_get("collections")?;
+    let mut tags : Vec<String> = tags_comma.split(',').map(|s| s.to_string()).collect();
+    // represent collections as tags
+    // I do not like having two systems for organizing
+    // saved searches (not yet implemented) should be sufficient to make certain tags single-click, like collections
+    for c in collections_comma.split(',') {
+      tags.push(c.to_string());
+    }
     items.push(ZoteroItem {
-      tags: tags_comma.split(',').map(|s| s.to_string()).collect(),
       id,
+      link: format!("zotero://select/items/{library_id}_{key}"),
       title,
       url,
+      tags,
     })
   }
   Ok(items)
