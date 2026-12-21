@@ -1,7 +1,7 @@
 use super::Library;
 pub use super::ids::*;
 
-use automerge::{self, ObjType, ReadDoc, transaction::Transactable};
+use automerge::{self, ObjType, ReadDoc, ObjId::Root, transaction::Transactable};
 
 // This should all be derived by macros, but write a few out to see the pattern
 impl Library {
@@ -50,6 +50,39 @@ impl Library {
     self.replicated.insert(&eids, len, s)?;
     Ok(())
   }
+
+  pub fn add_saved_search(&mut self) -> anyhow::Result<SearchId> {
+    let searches_id = &self.ensure_set(&Root, "searches")?;
+    let id = self.add_to_set(searches_id, ObjType::Map);
+    Ok(SearchId(id))
+  }
+
+  pub fn delete_saved_search(&mut self, index: usize) -> anyhow::Result<()> {
+    let searches_id = &self.ensure_set(&Root, "searches")?;
+    self.replicated.splice(searches_id, index, 1, std::iter::empty::<&str>())?;
+    Ok(())
+  }
+
+  pub fn set_search_name(&mut self, s_id: &SearchId, s: &str) -> anyhow::Result<()> {
+    self.replicated.put(&s_id.0, "name", s)?;
+    Ok(())
+  }
+
+  pub fn search_name(&self, s_id: &SearchId) -> String {
+    self.get_string(&s_id.0, "name")
+  }
+
+  // TODO Query or String?
+  pub fn set_search_query(&mut self, s_id: &SearchId, s: &str) -> anyhow::Result<()> {
+    self.replicated.put(&s_id.0, "query", s)?;
+    Ok(())
+  }
+
+  pub fn search_query(&self, s_id: &SearchId) -> String {
+    self.get_string(&s_id.0, "query")
+  }
+
+
 }
 
 #[cfg(test)]

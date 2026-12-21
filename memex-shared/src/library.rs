@@ -8,6 +8,7 @@ use crate::errors::LogResult;
 use action::*;
 pub use action::{Action, Event};
 pub use ids::*;
+use memex_query::Query;
 
 use automerge::{
   self, ActorId, AutoCommit, ObjId, ObjId::Root, ObjType, ReadDoc, transaction::Transactable,
@@ -40,6 +41,13 @@ pub struct Record {
 pub struct Tag {
   pub id: TagId,
   pub name: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Search {
+  pub id: SearchId,
+  pub name: String,
+  pub query: Query<String>,
 }
 
 impl Library {
@@ -97,7 +105,7 @@ impl Library {
             name: val.into_string().unwrap(),
           })
           .collect(),
-        external_ids:self
+        external_ids: self
           .iter_set(&r_id, "eids")
           .unwrap()
           .map(|(val, _t_id)| val.into_string().unwrap())
@@ -163,6 +171,18 @@ impl Library {
           self.replicated.put(&tags, index, s.to_string()).unwrap();
         }
       }
+
+      AddSearch => {
+        self.add_saved_search().unwrap();
+      }
+
+      SetSearch(s_id, field) => match field {
+        SearchField::Name(s) => self.set_search_name(s_id, s),
+        SearchField::Query(s) => self.set_search_query(s_id, s),
+      }
+      .unwrap(),
+
+      DeleteSearch(ix) => self.delete_saved_search(*ix).unwrap(),
     }
 
     self.get_patches()

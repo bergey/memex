@@ -2711,6 +2711,7 @@ dependencies = [
  "base64 0.23.1",
  "ciborium",
  "getrandom 0.4.4",
+ "memex-query",
  "proptest",
  "serde",
  "tracing",

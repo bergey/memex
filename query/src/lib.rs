@@ -8,7 +8,7 @@ use winnow::token::*;
 /// simplest query: rust
 /// all features:
 /// (and (or safety memory-safety 'memory safety') (only safety memory-safety 'memory safety'))
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Query<T: Eq + Hash> {
   Only(HashSet<T>),
   /// matches single tag

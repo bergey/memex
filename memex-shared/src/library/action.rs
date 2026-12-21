@@ -1,5 +1,5 @@
 use super::date;
-use super::{RecordId, TagId};
+use super::{RecordId, TagId, SearchId};
 
 use tracing::*;
 
@@ -18,6 +18,9 @@ pub enum Action {
   AddTag(RecordId),
   SetTag(RecordId, TagId, String),
   DeleteTag(RecordId, TagId),
+  AddSearch,
+  SetSearch(SearchId, SearchField),
+  DeleteSearch(usize),
 }
 
 // Events represent changes, local or remote.  IDs are all known
@@ -30,6 +33,9 @@ pub enum Event {
   AddTag(RecordId, TagId),
   SetTag(RecordId, TagId, String),
   DeleteTag(RecordId, usize),
+  AddSearch(usize, SearchId),
+  SetSearch(SearchId, SearchField),
+  DeleteSearch(usize),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -41,6 +47,12 @@ pub enum RecordField {
   Date(date::Date),
   DateAdded(date::Date),
   ReadLast(date::Date),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum SearchField {
+  Name(String),
+  Query(String),
 }
 
 fn date_from(i: i64) -> date::Date {
