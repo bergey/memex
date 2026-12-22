@@ -11,10 +11,10 @@ use uuid::Uuid;
 pub struct RecordId(#[serde(with = "objid")] pub ObjId);
 #[derive(PartialEq, Eq, Hash, Clone, Debug, Deserialize, Serialize)]
 pub struct TagId(#[serde(with = "objid")] pub ObjId);
-#[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Eq, Hash, Clone, Debug, Serialize, Deserialize)]
 pub struct SearchId(#[serde(with = "objid")] pub ObjId);
 
-#[derive(PartialEq, Eq, Hash, Clone, Debug, Deserialize, Serialize)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct AuthToken(#[serde(with = "external_id")] pub u128);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct UserId(#[serde(with = "external_id")] u128);

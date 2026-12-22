@@ -72,6 +72,7 @@ impl Event {
           value: (value, _),
           ..
         } if key == "name" => Ok(SetName(value.to_string())),
+        // TODO creating sets is expected, does not produce Event
         _ => Err(anyhow!("unknown action on root of library"))?,
       }
     } else {
@@ -125,6 +126,39 @@ impl Event {
 
           _ => Err(anyhow!("unknown action on records"))?,
         },
+
+        automerge::Prop::Map(k) if k == "searches" => match (patch.path.len(), patch.action) {
+          (
+            2,
+            PutMap {
+              key,
+              value: (value, _),
+              ..
+            },
+          ) => {
+            let o_field = match (key.as_ref(), value.into_string()) {
+              ("name", Ok(s)) => Some(SearchField::Name(s)),
+              ("query", Ok(s)) => Some(SearchField::Query(s)),
+              _ => None,
+            };
+            match o_field {
+              Some(field) => Ok(SetSearch(SearchId(patch.obj), field)),
+              None => Err(anyhow!("unknown action on a saved search"))?,
+            }
+          }
+          (1, DeleteSeq { index, length: 1 }) => Ok(DeleteRecord(index)),
+          (1, Insert { index, values }) if values.len() == 1 => Ok(AddRecord(
+            index,
+            RecordId(values.iter().next().unwrap().1.clone()),
+          )),
+          (3, Insert { .. }) => Ok(AddTag(
+            RecordId(patch.path.last().unwrap().0.clone()),
+            TagId(patch.obj),
+          )),
+
+          _ => Err(anyhow!("unknown action on searches"))?,
+        },
+
         _ => Err(anyhow!("unknown key on root of library"))?,
       }
     }

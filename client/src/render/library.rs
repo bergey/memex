@@ -1,5 +1,6 @@
 use super::{ReactiveLibrary, Record, Tag};
 use crate::prelude::*;
+use memex_query::{Query, parse_query};
 use memex_shared::library::{self, Library, RecordId, action::Event};
 
 use leptos::prelude::*;
@@ -39,12 +40,14 @@ impl ReactiveLibrary {
           })
           .collect(),
       ),
+      // TODO
+      saved_searches: RwSignal::new(Vec::new()),
     }
   }
 
   pub fn apply(&mut self, event: Event) {
     debug!(?event, "entering ReactiveLibrary::apply");
-    use memex_shared::library::action::{Event::*, RecordField::*};
+    use memex_shared::library::action::{Event::*, RecordField::*, SearchField};
     match event {
       SetName(name) => {
         self.name.set(name);
@@ -118,6 +121,41 @@ impl ReactiveLibrary {
             }
           });
         });
+      }
+
+      AddSearch(index, id) => {
+        let search = super::Search {
+          id,
+          name: RwSignal::new("".to_string()),
+          query: RwSignal::new(Query::empty()),
+        };
+        let mut saved = self.saved_searches.write();
+        if index < saved.len() {
+          saved.insert(index, search);
+        } else {
+          saved.push(search);
+        }
+      }
+
+      SetSearch(s_id, field) => {
+        let saved = self.saved_searches.write();
+        for search in saved.iter() {
+          if search.id == s_id {
+            match &field {
+              SearchField::Name(s) => search.name.set(s.to_string()),
+              SearchField::Query(s) => {
+                if let Ok(q) = parse_query(&s) {
+                  search.query.set(q);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      DeleteSearch(ix) => {
+        let mut saved = self.saved_searches.write();
+        saved.remove(ix);
       }
     }
   }

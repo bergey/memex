@@ -5,7 +5,8 @@ mod list;
 
 use crate::prelude::*;
 use crate::sync::ToWorker;
-use memex_shared::library::{RecordId, TagId};
+use memex_query::Query;
+use memex_shared::library::{RecordId, TagId, SearchId};
 
 use leptos::html::*;
 use leptos::prelude::*;
@@ -50,6 +51,7 @@ pub struct ReactiveLibrary {
   name: RwSignal<String>,
   records: RwSignal<Vec<Record>>, // Map RecordId Record ?  (removing ID from Record)
   search: RwSignal<String>,
+  saved_searches: RwSignal<Vec<Search>>
 }
 
 // TODO decide whether leptos Stores are ready; eliminate this boilerplate
@@ -72,6 +74,13 @@ struct Record {
 struct Tag {
   id: TagId,
   name: RwSignal<String>,
+}
+
+#[derive(Clone, Debug)]
+struct Search {
+  id: SearchId,
+  name: RwSignal<String>,
+  query:RwSignal<Query<String>>,
 }
 
 fn use_library() -> ReactiveLibrary {

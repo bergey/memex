@@ -24,6 +24,14 @@ pub enum Operator {
   Or,
 }
 
+impl<T: Eq + Hash> Query<T> {
+  /// the empty query matches everything
+  // mostly a convenient default
+  pub fn empty() -> Self {
+    Query::Function(Operator::And, Vec::new())
+  }
+}
+
 pub fn match_tags<T>(query: &Query<T>, item_tags: &HashSet<T>) -> bool
 where
   T: Eq + Hash,
